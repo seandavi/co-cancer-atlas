@@ -2,6 +2,10 @@ name: test
 
 on:
   pull_request:
+    # Data-only PRs come from etl-refresh, whose GITHUB_TOKEN makes these runs
+    # wait for approval. Nothing here reads data/; verify runs before the PR opens.
+    paths-ignore:
+      - "data/**"
   push:
     branches: [main]
 
