@@ -6,6 +6,7 @@ from co_cancer_atlas_etl.pivot import (
     _enumerate_factor_combos,
     _measure_id_for_combo,
     _non_default_subset,
+    _rows_from_response,
 )
 
 _SCP_FACTORS = {
@@ -83,3 +84,21 @@ def test_factorless_measure_yields_primary_id() -> None:
         _measure_id_for_combo("sociodemographics", "Total Population", {}, {})
         == "sociodemographics.Total Population"
     )
+
+
+def test_no_data_placeholders_are_not_trend_categories() -> None:
+    resp = {
+        "state": None,
+        "values": {
+            "08001": {"value": "*", "aac": None},
+            "08003": {"value": "", "aac": None},
+            "08005": {"value": None, "aac": None},
+            "08007": {"value": "stable", "aac": None},
+            "08009": {"value": "*", "aac": 4.0},
+        },
+    }
+    rows, _ = _rows_from_response("scpdeathstrend", "Bladder", {}, {}, resp)
+    assert [(r["fips"], r["value"], r["value_str"], r["aac"]) for r in rows] == [
+        ("08007", None, "stable", None),
+        ("08009", None, None, 4.0),
+    ]

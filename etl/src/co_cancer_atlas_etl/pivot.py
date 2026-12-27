@@ -32,6 +32,9 @@ import polars as pl
 from .catalog import factor_suffix
 from .fetch import AsyncEccoClient
 
+# What ECCO sends instead of null when a trend has no published value.
+_NO_DATA = frozenset({"", "*"})
+
 
 def _enumerate_factor_combos(
     factors: dict[str, dict[str, Any]],
@@ -85,6 +88,8 @@ def _coerce_value(raw: object) -> tuple[float | None, str | None]:
     if isinstance(raw, (int, float)):
         return float(raw), None
     if isinstance(raw, str):
+        if raw.strip() in _NO_DATA:
+            return None, None
         try:
             return float(raw), None
         except ValueError:
@@ -110,12 +115,10 @@ def _rows_from_response(
     for fips, payload in resp.get("values", {}).items():
         if not isinstance(payload, dict):
             continue
-        raw_value = payload.get("value")
-        raw_aac = payload.get("aac")
-        if raw_value is None and raw_aac is None:
+        value_num, value_str = _coerce_value(payload.get("value"))
+        aac_num, _ = _coerce_value(payload.get("aac"))
+        if value_num is None and value_str is None and aac_num is None:
             continue
-        value_num, value_str = _coerce_value(raw_value)
-        aac_num, _ = _coerce_value(raw_aac)
         rows.append(
             {
                 "fips": str(fips),
