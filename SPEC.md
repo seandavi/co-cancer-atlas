@@ -112,7 +112,8 @@ GET-only, unauthenticated. Interactive docs at `/docs`. Relevant endpoints:
   race × age). Catalog defines defaults; non-default combos get a suffix on
   `measure_id`.
 - **Suppressed / missing values**: expect nulls. Trend measures return
-  categorical strings (`"stable"`, `"increasing"`) — carried in `value_str`.
+  categorical strings (`"stable"`, `"rising"`, `"falling"`) — carried in
+  `value_str`. ECCO sends `"*"` or `""` where no trend is published; treat as null.
 - **Units gate visualizations.** `MeasureUnit` ∈ {percent, count, rate,
   dollar_amount, rank, ordinal, categorical, least_most}. Only continuous
   numeric units (percent, rate, count, dollar_amount) are valid for Pearson
@@ -201,10 +202,11 @@ via `@opennextjs/cloudflare`. Core deps:
 
 Pin exact versions in lockfiles; the AI SDK in particular moves fast.
 
-**Deploy** — Cloudflare Workers via `wrangler deploy`. Two GitHub Actions:
+**Deploy** — not deployed yet. Target is Cloudflare Workers; blocked on the
+DuckDB-WASM swap (issue #1). GitHub Actions:
 - `etl-refresh.yml` — weekly cron + manual; runs `snapshot.py`, opens a
   PR with the data diff for human review.
-- `deploy.yml` — push to `main` → `wrangler deploy`.
+- `test.yml` — lint, tests and app build on code PRs and pushes to `main`.
 
 Secrets (Worker): `GOOGLE_GENERATIVE_AI_API_KEY`. Optional: R2 binding if
 snapshot moves off-bundle.
@@ -260,7 +262,6 @@ co-cancer-atlas/
           system.ts
   .github/workflows/
     etl-refresh.yml
-    deploy.yml
     test.yml
 ```
 
